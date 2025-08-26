@@ -1,0 +1,17 @@
+// Prisma schema for SQLite
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL_SQL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client-sql"
+}
+
+model Record {
+  id        String   @id @default(cuid())
+  payload   String
+  createdAt DateTime @default(now())
+}

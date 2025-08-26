@@ -1,0 +1,17 @@
+// Prisma schema for MongoDB
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL_MONGO")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client-mongo"
+}
+
+model Record {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  payload   Json
+  createdAt DateTime @default(now())
+}

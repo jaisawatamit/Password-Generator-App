@@ -1,8 +1,8 @@
-import { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FaCopy, FaRegCopy } from "react-icons/fa";
 import "./App.css";
-import React from "react";
 import { LC, NC, SC, UC } from "./data/passChar";
+import { decryptFromBase64 } from './lib/crypto'
 
 function App() {
   const [length, setLength] = useState(6);
@@ -140,6 +140,59 @@ function App() {
       </div>
     </div>
   );
+}
+
+export function RecordsViewer() {
+	const [encrypted, setEncrypted] = useState('')
+	const [data, setData] = useState(null)
+	const [error, setError] = useState('')
+	const [loading, setLoading] = useState(false)
+
+	async function fetchEncrypted() {
+		setLoading(true)
+		setError('')
+		try {
+			const resp = await fetch('http://localhost:4000/api/records')
+			const json = await resp.json()
+			if (json.data) setEncrypted(json.data)
+			else setError('No data')
+		} catch (e) {
+			setError('Failed to fetch')
+		} finally {
+			setLoading(false)
+		}
+	}
+
+	async function decryptNow() {
+		try {
+			const key = import.meta.env.VITE_ENCRYPTION_KEY_BASE64
+			const plain = await decryptFromBase64(encrypted, key)
+			setData(JSON.parse(plain))
+		} catch (e) {
+			setError('Decryption failed')
+		}
+	}
+
+	useEffect(() => { fetchEncrypted() }, [])
+
+	return (
+		<div style={{ border: '1px solid #ddd', padding: 16, marginTop: 16 }}>
+			<h2>Encrypted Records from API</h2>
+			<div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+				<b>Encrypted payload:</b>
+				<div>{encrypted || (loading ? 'Loading…' : '—')}</div>
+			</div>
+			<div style={{ marginTop: 12 }}>
+				<button onClick={decryptNow} disabled={!encrypted}>Decrypt & Show</button>
+			</div>
+			{error && <div style={{ color: 'red' }}>{error}</div>}
+			{data && (
+				<div style={{ marginTop: 12 }}>
+					<pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(data, null, 2)}</pre>
+				</div>
+			)}
+		</div>
+	)
 }
 
 export default App;
