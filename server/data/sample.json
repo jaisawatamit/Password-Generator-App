@@ -1,0 +1,5 @@
+[
+  {"name":"Alice","email":"alice@example.com","role":"admin","active":true},
+  {"name":"Bob","email":"bob@example.com","role":"user","active":false},
+  {"name":"Charlie","email":"charlie@example.com","role":"analyst","active":true}
+]

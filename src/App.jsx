@@ -2,7 +2,8 @@ import { useState } from "react";
 import { FaCopy, FaRegCopy } from "react-icons/fa";
 import "./App.css";
 import React from "react";
-import { LC, NC, SC, UC } from "./data/passChar";
+import { LC, NC, SC, UC } from "./data/PassChar";
+import SecureDataViewer from "./components/SecureDataViewer.jsx";
 
 function App() {
   const [length, setLength] = useState(6);
@@ -137,6 +138,9 @@ function App() {
             Password copied to clipboard!
           </div>
         )}
+      </div>
+      <div className="fixed bottom-0 left-0 right-0">
+        <SecureDataViewer />
       </div>
     </div>
   );
