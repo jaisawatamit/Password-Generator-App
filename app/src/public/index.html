@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>BrightBeans Records</title>
+	<style>
+		body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; }
+		.container { max-width: 960px; margin: 0 auto; }
+		pre { background: #f6f8fa; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+		header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+		button { padding: 0.5rem 1rem; border: 1px solid #ccc; border-radius: 6px; background: white; cursor: pointer; }
+		button:hover { background: #f0f0f0; }
+		table { border-collapse: collapse; width: 100%; }
+		th, td { border: 1px solid #ddd; padding: 8px; }
+		th { background: #fafafa; text-align: left; }
+	</style>
+</head>
+<body>
+	<div class="container">
+		<header>
+			<h1>BrightBeans Records</h1>
+			<div>
+				<label>Source:
+					<select id="source">
+						<option value="sql">SQL (PostgreSQL)</option>
+						<option value="nosql">NoSQL (MongoDB)</option>
+						<option value="both">Both</option>
+					</select>
+				</label>
+				<button id="load">Load</button>
+			</div>
+		</header>
+		<p>Network responses are encrypted with AES-256-GCM. This page decrypts them in your browser before display.</p>
+		<div id="result"></div>
+	</div>
+	<script type="module">
+		function b64ToBytes(b64) {
+			const bin = atob(b64);
+			const bytes = new Uint8Array(bin.length);
+			for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+			return bytes;
+		}
+		async function importKeyFromEnv() {
+			const resp = await fetch('/api/meta/key');
+			if (!resp.ok) throw new Error('Failed to retrieve key');
+			const { keyBase64 } = await resp.json();
+			const keyBytes = b64ToBytes(keyBase64);
+			return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+		}
+		async function decryptPayload(payload, cryptoKey) {
+			const iv = b64ToBytes(payload.ivB64);
+			const ct = b64ToBytes(payload.ctB64);
+			const plaintextBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: payload.tagLength || 128 }, cryptoKey, ct);
+			const dec = new TextDecoder();
+			const text = dec.decode(plaintextBuf);
+			return JSON.parse(text);
+		}
+		function renderData(data) {
+			const root = document.getElementById('result');
+			root.innerHTML = '';
+			const pre = document.createElement('pre');
+			pre.textContent = JSON.stringify(data, null, 2);
+			root.appendChild(pre);
+		}
+		async function loadData() {
+			const src = document.getElementById('source').value;
+			let url = '/api/records/sql?limit=10';
+			if (src === 'nosql') url = '/api/records/nosql?limit=10';
+			if (src === 'both') url = '/api/records?limit=10';
+			const key = await importKeyFromEnv();
+			const resp = await fetch(url);
+			const body = await resp.json();
+			const decrypted = await decryptPayload(body.payload, key);
+			renderData(decrypted);
+		}
+		document.getElementById('load').addEventListener('click', loadData);
+	</script>
+</body>
+</html>
